@@ -1,35 +1,28 @@
-/*
- * metrics.c — Toplam ve ortalama kafa hareketi.
- */
 #include "metrics.h"
 
-long long metrics_step_distance(const SimulationResult *r, size_t i)
-{
-    if (r == NULL || i == 0 || i >= r->path_count) {
+long long metrics_step_distance(const SimulationResult *r, size_t i) {
+    if (r == NULL || i == 0 || i >= r->path_count)
         return 0;
-    }
-    /* Çıkarmayı long long'da yapıyoruz: int - int taşabilir mi diye
-     * düşünmek zorunda kalmamak için (limitlerimizde taşmaz ama
-     * savunmacı programlama). llabs yerine elle mutlak değer. */
-    long long d = (long long)r->head_path[i].cylinder -
-                  (long long)r->head_path[i - 1].cylinder;
-    return d < 0 ? -d : d;
+
+    long long d = (long long)r->head_path[i].cylinder - r->head_path[i - 1].cylinder;
+    if (d < 0)
+        d = -d;
+    return d;
 }
 
-void metrics_finalize(SimulationResult *r)
-{
-    if (r == NULL) {
+void metrics_finalize(SimulationResult *r) {
+    if (r == NULL)
         return;
-    }
+
+    // toplam = ardışık noktalar arasındaki farkların toplamı (jump dahil)
     long long total = 0;
-    for (size_t i = 1; i < r->path_count; i++) {
+    for (size_t i = 1; i < r->path_count; i++)
         total += metrics_step_distance(r, i);
-    }
     r->total_head_movement = total;
 
-    /* Sıfıra bölme koruması: boş kuyrukta ortalama tanımsızdır,
-     * sözleşme gereği 0.0 raporlanır. */
-    r->average_head_movement =
-        (r->service_count == 0) ? 0.0
-                                : (double)total / (double)r->service_count;
+    // kuyruk boşsa sıfıra bölmemek için ortalamayı 0 alıyoruz
+    if (r->service_count == 0)
+        r->average_head_movement = 0.0;
+    else
+        r->average_head_movement = (double)total / r->service_count;
 }
