@@ -9,5 +9,7 @@ SimStatus run_fcfs(const DiskConfig *cfg, SimulationResult *out);
 SimStatus run_sstf(const DiskConfig *cfg, SimulationResult *out);
 SimStatus run_scan(const DiskConfig *cfg, SimulationResult *out);
 SimStatus run_cscan(const DiskConfig *cfg, SimulationResult *out);
+SimStatus run_look(const DiskConfig *cfg, SimulationResult *out);
+SimStatus run_clook(const DiskConfig *cfg, SimulationResult *out);
 
 #endif
