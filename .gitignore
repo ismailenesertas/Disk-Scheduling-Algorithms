@@ -1,0 +1,14 @@
+# C derleme çıktıları
+engine/bin/*
+!engine/bin/.gitkeep
+*.o
+*.exe
+
+# Node.js
+server/node_modules/
+npm-debug.log*
+
+# Editör / işletim sistemi
+.vscode/
+Thumbs.db
+.DS_Store
