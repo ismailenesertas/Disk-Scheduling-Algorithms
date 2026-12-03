@@ -28,6 +28,7 @@ Tarayıcı (HTML/CSS/JS + Chart.js) → Express (doğrulama + execFile) → disk
 | SCAN sınırı | Seçilen yöndeki istekler bitince kafa, **yalnızca karşı tarafta bekleyen istek varsa** fiziksel sınıra gider. Yoksa son istekte durur (bu durumda sonuç LOOK ile aynıdır). |
 | C-SCAN sınırı | Kafa yalnızca dönüşten sonra servis edilecek istek varsa sınıra gider, karşı uca atlar (`jump=true`) ve aynı yönde devam eder. |
 | Dairesel dönüş | C-SCAN ve C-LOOK'taki dönüş mesafesi **toplam harekete dahildir** ve hedef noktada `jump=true` ile işaretlenir. |
+| C-LOOK geçişi | Gidilen yöndeki son istekten (önde istek yoksa başlangıç konumundan) arkadaki en uç isteğe atlanır. Hedef nokta `PT_REQUEST` + `jump=true` olur. C-LOOK hiçbir zaman `PT_BOUNDARY` üretmez. |
 | C-SCAN karşı uçta istek | Atlanan uçta (örn. 0) bir istek varsa ayrı bir sınır noktası eklenmez. Kafa doğrudan o isteğe atlar ve nokta `PT_REQUEST` + `jump=true` olarak işaretlenir. |
 | Kafayla aynı silindir | 0 mesafeyle servis edilir. SCAN ailesinde mevcut yön tarafında sayılır. |
 | Tekrarlanan istek | Her biri ayrı servis edilir (0 mesafeli adım oluşur). |
