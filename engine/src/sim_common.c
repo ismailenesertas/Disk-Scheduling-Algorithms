@@ -1,5 +1,7 @@
 #include "sim_common.h"
 
+#include <stdlib.h>
+
 #include "sim_alloc.h"
 
 static SimStatus add_point(SimulationResult *r, int cylinder, PathPointType type, bool jump) {
@@ -77,4 +79,30 @@ SimStatus result_move_to_boundary(SimulationResult *r, int cylinder, bool jump) 
 int result_current_head(const SimulationResult *r) {
     // result_init başlangıç noktasını eklediği için path_count en az 1
     return r->head_path[r->path_count - 1].cylinder;
+}
+
+static int compare_int(const void *a, const void *b) {
+    int x = *(const int *)a;
+    int y = *(const int *)b;
+    // x - y yazmadık çünkü büyük sayılarda taşabilir
+    return (x > y) - (x < y);
+}
+
+int *sorted_requests(const DiskConfig *cfg) {
+    int *arr = sim_calloc(cfg->request_count, sizeof(int));
+    if (arr == NULL)
+        return NULL;
+
+    for (size_t i = 0; i < cfg->request_count; i++)
+        arr[i] = cfg->requests[i];
+
+    qsort(arr, cfg->request_count, sizeof(int), compare_int);
+    return arr;
+}
+
+size_t first_at_least(const int *arr, size_t n, int value) {
+    size_t i = 0;
+    while (i < n && arr[i] < value)
+        i++;
+    return i;
 }

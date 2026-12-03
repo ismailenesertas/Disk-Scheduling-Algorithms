@@ -19,4 +19,11 @@ SimStatus result_move_to_boundary(SimulationResult *r, int cylinder, bool jump);
 
 int result_current_head(const SimulationResult *r);
 
+// SCAN ailesi için: isteklerin küçükten büyüğe sıralı kopyası.
+// Bellek yetmezse NULL döner. Dönen dizi sim_free ile bırakılmalı.
+int *sorted_requests(const DiskConfig *cfg);
+
+// Sıralı dizide değeri >= value olan ilk elemanın indeksi (yoksa n)
+size_t first_at_least(const int *arr, size_t n, int value);
+
 #endif
