@@ -7,5 +7,7 @@
 // (sonra result_free ile bırakılmalı). Hata olursa out boş kalır.
 SimStatus run_fcfs(const DiskConfig *cfg, SimulationResult *out);
 SimStatus run_sstf(const DiskConfig *cfg, SimulationResult *out);
+SimStatus run_scan(const DiskConfig *cfg, SimulationResult *out);
+SimStatus run_cscan(const DiskConfig *cfg, SimulationResult *out);
 
 #endif

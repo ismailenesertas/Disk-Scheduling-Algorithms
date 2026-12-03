@@ -9,10 +9,10 @@ ifeq ($(OS),Windows_NT)
 endif
 
 SRC = src/sim_alloc.c src/sim_common.c src/validation.c src/metrics.c \
-      src/fcfs.c src/sstf.c
+      src/fcfs.c src/sstf.c src/scan.c src/cscan.c
 
 TEST_SRC = tests/test_framework.c tests/test_main.c \
-           tests/test_fcfs.c tests/test_sstf.c
+           tests/test_fcfs.c tests/test_sstf.c tests/test_scan.c tests/test_cscan.c
 
 HEADERS = $(wildcard include/*.h) $(wildcard tests/*.h)
 

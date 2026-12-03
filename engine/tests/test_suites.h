@@ -3,5 +3,7 @@
 
 void test_fcfs_suite(void);
 void test_sstf_suite(void);
+void test_scan_suite(void);
+void test_cscan_suite(void);
 
 #endif
