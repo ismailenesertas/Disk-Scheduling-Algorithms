@@ -7,5 +7,7 @@ void test_scan_suite(void);
 void test_cscan_suite(void);
 void test_look_suite(void);
 void test_clook_suite(void);
+void test_parse_suite(void);
+void test_cli_args_suite(void);
 
 #endif

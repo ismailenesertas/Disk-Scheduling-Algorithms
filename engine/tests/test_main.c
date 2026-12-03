@@ -8,5 +8,7 @@ int main(void) {
     test_cscan_suite();
     test_look_suite();
     test_clook_suite();
+    test_parse_suite();
+    test_cli_args_suite();
     return print_summary();
 }
