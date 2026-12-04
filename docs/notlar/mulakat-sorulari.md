@@ -82,3 +82,12 @@ Cevaplarım:
 
 Cevaplarım:
 -
+
+## Test stratejisi
+
+1. Birim testleri belirli örnekleri kontrol ediyor (ör. SCAN RIGHT = 331). Değişmezlik testleri (`invariants.test.js`) ise 150 rastgele girdide kuralları kontrol ediyor (ör. "LOOK ≤ SCAN", "C-SCAN hiç yön değiştirmez"). İki yaklaşım birbirini nasıl tamamlıyor? Hangisi hangi tür hatayı daha iyi yakalar?
+2. Rastgele girdiler neden sabit tohumlu (seed = 2027) bir üreteçten geliyor? `Math.random()` kullansaydık bir test başarısız olduğunda ne sorun yaşardık?
+3. Testlerimizin gerçekten hata yakalayabildiğini nasıl kanıtladık? (İpucu: LOOK yerine SCAN çalıştıran "mutant" motor.) Hiç başarısız olmayan bir testin neden tek başına güven vermediğini açıkla.
+
+Cevaplarım:
+-
