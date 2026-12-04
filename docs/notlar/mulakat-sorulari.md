@@ -73,3 +73,12 @@ Cevaplarım:
 
 Cevaplarım:
 -
+
+## Arayüz ve görselleştirme
+
+1. Kafa hareket grafiğinde neden y ekseni "adım" ve aşağı doğru akıyor? Aynı veriyi x = adım, y = silindir şeklinde çizseydik ne değişirdi? Ders kitabındaki diyagramla karşılaştır.
+2. C-SCAN'deki 199 → 0 dönüşü grafikte neden kesikli çiziliyor? Bu çizgi olmasaydı toplam hareketteki 199 silindirlik farkı grafikten nasıl açıklardın?
+3. Arayüz neden hiç hesaplama yapmıyor? "Sırayı tahmin et" alıştırmasının doğru cevabını JavaScript'te hesaplasaydık hangi riskler doğardı (iki ayrı uygulama, tutarsızlık, test)?
+
+Cevaplarım:
+-
