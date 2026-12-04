@@ -1,0 +1,206 @@
+{
+  "intro": {
+    "title": "Disk zamanlama nedir?",
+    "paragraphs": [
+      "Manyetik bir sabit diskte veriler dönen plakaların (platter) üzerindeki eş merkezli izlere (track) yazılır. Bütün plakalarda aynı yarıçapta bulunan izlerin oluşturduğu sanal silindire cylinder denir. Okuma/yazma kafaları tek bir kol (arm) üzerinde birlikte hareket eder.",
+      "Bir G/Ç isteğinin süresi üç parçadan oluşur: kafanın doğru silindire gitmesi (seek time), istenen sektörün kafanın altına gelmesi (rotational latency) ve verinin aktarılması (transfer time). Seek time çoğu zaman en büyük parçadır ve kafanın kat ettiği silindir sayısıyla kabaca orantılıdır.",
+      "İşletim sistemi, süreçlerden gelen blok G/Ç isteklerini disk kuyruğunda (request queue) toplar. Disk zamanlayıcısı bu kuyruktan sıradaki isteği seçer. Amaç toplam kafa hareketini azaltmak, ama bunu yaparken hiçbir isteği sonsuza kadar bekletmemektir (starvation)."
+    ],
+    "metric": "Bu simülatörde performans ölçütü toplam kafa hareketidir: ardışık kafa konumları arasındaki mutlak farkların toplamı. Ortalama kafa hareketi = toplam / servis edilen istek sayısı."
+  },
+  "algorithms": [
+    {
+      "id": "FCFS",
+      "title": "FCFS — First Come, First Served",
+      "idea": "İstekler kuyruğa geliş sırasıyla servis edilir. Kafanın konumu ve yönü seçimi hiç etkilemez.",
+      "rules": [
+        "Kuyruğun başındaki isteği al ve kafayı o silindire götür.",
+        "Kuyruk bitene kadar tekrarla."
+      ],
+      "properties": {
+        "starvation": "Yok",
+        "direction": "Kullanılmaz",
+        "boundary": "Gitmez",
+        "complexity": "Zaman O(n), alan O(n)"
+      },
+      "pros": ["Basit ve adil: her istek sırası gelince servis edilir.", "Bekleme süresi öngörülebilir."],
+      "cons": ["Kafa diskin bir ucundan diğerine gidip gelir (wild swings).", "Seek süresi ve throughput kötüdür."],
+      "questions": [
+        {
+          "q": "FCFS'de starvation neden imkânsızdır? Bu iyi özelliğin karşılığında hangi ölçütten fedakârlık ediyoruz?",
+          "a": "Kuyruk FIFO olduğu için bir isteğin önünde sonlu sayıda istek vardır ve sonradan gelenler onu geçemez. Bu yüzden bekleme süresi sınırlıdır (bounded waiting). Karşılığında seek süresinden fedakârlık edilir: istekler konumlarına bakılmadan işlendiği için kafa gereksiz uzun yollar gider ve throughput düşer."
+        },
+        {
+          "q": "Kuyruk sırasını değiştirmeden yalnızca başlangıç kafa konumunu değiştirerek toplam hareket düşürülebilir mi?",
+          "a": "Kısmen. Başlangıç konumu yalnızca ilk adımın mesafesini (|head − ilk istek|) etkiler. Sonraki adımların hepsi kuyruk sırasına bağlıdır ve değişmez. Örneğin standart örnekte kafa 98'de olsaydı ilk adım 0 olurdu ve toplam 640 − 45 = 595'e düşerdi."
+        },
+        {
+          "q": "requests neden const int * olarak tanımlandı?",
+          "a": "Algoritmalar kullanıcının kuyruğunu değiştirmemelidir. SCAN diziyi yerinde sıralasaydı, ALL modunda ondan sonra çalışan algoritmalar sıralanmış kuyruğu görürdü. FCFS bu durumda geliş sırasını değil sıralı listeyi işler ve yanlış sonuç verirdi; karşılaştırma da geçersiz olurdu. const, bu hatayı derleme zamanında yakalar."
+        }
+      ]
+    },
+    {
+      "id": "SSTF",
+      "title": "SSTF — Shortest Seek Time First",
+      "idea": "Her adımda kafanın o anki konumuna en yakın bekleyen istek seçilir. Eşit mesafede küçük silindir numarası önce gelir.",
+      "rules": [
+        "Bekleyen istekler arasında |istek − kafa| değeri en küçük olanı bul.",
+        "Eşitlik varsa küçük silindir numarasını seç.",
+        "Kafayı oraya götür, isteği kuyruktan çıkar ve tekrarla."
+      ],
+      "properties": {
+        "starvation": "Var",
+        "direction": "Kullanılmaz",
+        "boundary": "Gitmez",
+        "complexity": "Zaman O(n²), alan O(n)"
+      },
+      "pros": ["FCFS'ye göre çok daha az kafa hareketi.", "Ortalama yanıt süresi kısalır."],
+      "cons": ["Starvation: uzaktaki istek süresiz bekleyebilir.", "Açgözlüdür, optimal olduğu garanti edilmez."],
+      "questions": [
+        {
+          "q": "SSTF neden starvation'a yol açabilir? Gerçek bir işletim sisteminde bu nasıl önlenir?",
+          "a": "Kafanın çevresine sürekli yeni ve yakın istekler gelirse uzaktaki istek hiçbir zaman en yakın olmaz ve seçilmez. Örneğin kafa 100'deyken kuyruk {0, 98, 102, 96, 104} ise ilk gelen 0 en son servis edilir. Bu sorun aging (bekleyen isteğin önceliğini zamanla artırmak), deadline tabanlı zamanlayıcılar (süresi dolan isteği öne almak) veya SCAN ailesi gibi yön kuralı olan algoritmalarla önlenir."
+        },
+        {
+          "q": "SSTF optimal mi? Neden açgözlü (greedy) bir algoritmadır?",
+          "a": "Optimal değildir. Her adımda yerel olarak en iyi seçimi yapar ama bu seçim toplamda en iyi sonucu garanti etmez. Örnek: kafa 50'de ve kuyruk {45, 56, 0}. SSTF 45 → 56 → 0 sırasını izler: 5 + 11 + 56 = 72. Oysa 56 → 45 → 0 sırası yalnızca 6 + 11 + 45 = 62 hareket yapar."
+        },
+        {
+          "q": "Servis edilen istek dizinin sonundaki elemanla yer değiştirilerek siliniyor. Bu yöntem neden sonucu değiştirmiyor?",
+          "a": "Seçim yalnızca değerlere bakar (mesafe ve silindir numarası); elemanın dizideki konumu kullanılmaz. Bu yüzden sıra bozulsa da her adımda aynı eleman seçilir. Eşitlik kuralı 'ilk gelen önce' olsaydı geliş sırası bilgisi gerekirdi. O zaman ya elemanları kaydırarak silmek (O(n)) ya da her isteğin geliş indeksini ayrıca saklamak gerekirdi."
+        }
+      ]
+    },
+    {
+      "id": "SCAN",
+      "title": "SCAN — Asansör algoritması",
+      "idea": "Kafa seçilen yönde ilerler ve yol üstündeki istekleri sırayla servis eder. Karşı tarafta bekleyen istek varsa önce disk sınırına kadar gider, sonra yön değiştirir.",
+      "rules": [
+        "İstekleri sırala ve kafanın konumuna göre iki gruba ayır: önde olanlar ve arkada olanlar.",
+        "Öndekileri gidilen yönde sırayla servis et.",
+        "Arkada istek varsa fiziksel sınıra (min veya max) git.",
+        "Yön değiştir ve arkadaki istekleri servis et."
+      ],
+      "properties": {
+        "starvation": "Yok",
+        "direction": "Kullanılır",
+        "boundary": "Gerekirse gider",
+        "complexity": "Zaman O(n log n), alan O(n)"
+      },
+      "pros": ["Starvation yoktur, bekleme süresinin üst sınırı vardır.", "Düzenli ve öngörülebilir hareket."],
+      "cons": ["Son istekten sonra sınıra kadar boşuna gidilebilir.", "Ortadaki silindirler uçlara göre daha sık taranır."],
+      "questions": [
+        {
+          "q": "SCAN'e neden asansör algoritması denir? SSTF'deki starvation sorununu nasıl çözer?",
+          "a": "Bir asansör gibi bir yönde gider, yol üstündeki istekleri alır ve iş bitince döner. Yön kuralı sayesinde kafa bir isteğin bulunduğu silindirin üzerinden onu servis etmeden geçemez. Bu yüzden her istek en geç bir gidiş-dönüş içinde servis edilir. En kötü bekleme yaklaşık iki tam tarama, yani 2 × disk boyutu kadar silindir hareketidir."
+        },
+        {
+          "q": "Standart örnekte RIGHT yönünde toplam 331, LEFT yönünde 236. Yön seçimi neden bu kadar fark yaratıyor?",
+          "a": "RIGHT yönünde kafa önce 199'a gider (146 silindir), sonra 14'e döner (185 silindir). LEFT yönünde önce 0'a gider (53 silindir), sonra 183'e döner (183 silindir). İki tarafta da istek varsa toplamlar RIGHT = (max − head) + (max − en küçük istek) ve LEFT = (head − min) + (en büyük istek − min) formülleriyle hesaplanır. Kafa hangi sınıra yakınsa ve dönüşten sonraki en uzak istek ne kadar yakınsa, o yön daha avantajlıdır."
+        },
+        {
+          "q": "Geri dönüş döngüsü neden for (i = k; i > 0; i--) ... sorted[i - 1] şeklinde yazıldı?",
+          "a": "Çünkü i değişkeni size_t türünde, yani işaretsiz. for (i = k - 1; i >= 0; i--) yazılsaydı i >= 0 koşulu her zaman doğru olurdu. i = 0 iken i-- işlemi değeri SIZE_MAX'e taşırır ve dizinin dışına erişilir. Üstelik k = 0 iken k - 1 zaten SIZE_MAX olur."
+        }
+      ]
+    },
+    {
+      "id": "C-SCAN",
+      "title": "C-SCAN — Circular SCAN",
+      "idea": "İstekler yalnızca bir yönde servis edilir. O yöndeki istekler bitince kafa sınıra gider, diğer uca atlar ve aynı yönde devam eder. Disk dairesel bir liste gibi düşünülür.",
+      "rules": [
+        "Öndeki istekleri gidilen yönde servis et.",
+        "Arkada istek varsa gidilen yöndeki sınıra git.",
+        "Diğer uca atla (jump). Bu sırada servis yapılmaz ama hareket toplama dahildir.",
+        "Arkadaki istekleri yine aynı yönde servis et."
+      ],
+      "properties": {
+        "starvation": "Yok",
+        "direction": "Kullanılır",
+        "boundary": "Gerekirse gider ve atlar",
+        "complexity": "Zaman O(n log n), alan O(n)"
+      },
+      "pros": ["Bekleme süreleri daha tekdüzedir (uniform wait time).", "Uçlardaki istekler dezavantajlı değildir."],
+      "cons": ["Dönüş hareketi yüzünden toplam hareket SCAN'den fazladır."],
+      "questions": [
+        {
+          "q": "C-SCAN, SCAN'e göre daha fazla toplam hareket yapıyor. Buna rağmen neden tercih edilebilir?",
+          "a": "SCAN'de kafa döndüğünde hemen arkasındaki bölge az önce taranmıştır. Uzun süredir bekleyen istekler ise diğer uçta birikmiştir; sonuçta ortadaki silindirler uçlara göre daha sık servis edilir. C-SCAN her zaman aynı yönde tarayarak bütün silindirlerin bekleme süresini yaklaşık eşitler. Böylece yanıt süresinin varyansı düşer ve sistem daha adil ve öngörülebilir olur."
+        },
+        {
+          "q": "199'dan 0'a dönüşü toplam harekete dahil etmek doğru mu?",
+          "a": "Bu projede ADR-0001 ile dahil ettik, çünkü kafa fiziksel olarak gerçekten hareket eder. Bazı ders kitapları bu dönüşü hariç tutar, bu yüzden hangi kuralın kullanıldığı belirtilmelidir. Gerçek bir diskte dönüş sırasında servis yapılmaz ve bu hareket tek uzun bir seek olarak (hızlanma, sabit hız, yavaşlama) gerçekleşir. Bu yüzden aynı mesafeyi istekler arasında küçük adımlarla gitmekten daha hızlı olabilir."
+        },
+        {
+          "q": "Kafa 53'te, yön RIGHT ve kuyruk {0, 100} ise yol nedir? 0 için neden ayrı bir sınır noktası eklemedik?",
+          "a": "Yol 53 → 100 → 199 (sınır) ⇢ 0 (istek, jump) şeklindedir ve toplam 47 + 99 + 199 = 345'tir. 0 zaten bir istek olduğu için ayrıca bir BOUNDARY noktası eklemek aynı silindirde tekrar eden bir nokta ve 0 mesafeli gereksiz bir adım üretirdi."
+        }
+      ]
+    },
+    {
+      "id": "LOOK",
+      "title": "LOOK",
+      "idea": "SCAN gibi çalışır ama disk sınırına kadar gitmez. Gidilen yöndeki son isteğe ulaşınca döner, yani önünde istek olup olmadığına 'bakar'.",
+      "rules": [
+        "Öndeki istekleri gidilen yönde servis et.",
+        "Sınıra gitmeden yön değiştir.",
+        "Arkadaki istekleri ters yönde servis et."
+      ],
+      "properties": {
+        "starvation": "Yok",
+        "direction": "Kullanılır",
+        "boundary": "Gitmez",
+        "complexity": "Zaman O(n log n), alan O(n)"
+      },
+      "pros": ["SCAN'in sınıra yaptığı boşuna gidiş-dönüşü ortadan kaldırır.", "Pratikte SCAN yerine uygulanan türevdir."],
+      "cons": ["Bekleyen isteklerin konumlarının bilinmesini gerektirir."],
+      "questions": [
+        {
+          "q": "Standart örnekte (RIGHT) SCAN 331, LOOK 299. Aradaki 32 silindirlik fark nereden geliyor?",
+          "a": "SCAN son istek olan 183'ten sonra 199'a gidip geri gelir: 16 silindir gidiş + 16 silindir dönüş = 32. LOOK ise 183'te döner."
+        },
+        {
+          "q": "Bu projenin 'sadece gerekirse sınıra git' kuralında SCAN ile LOOK hangi durumlarda aynı sonucu verir?",
+          "a": "Kafanın arkasında hiç istek yoksa (bütün istekler gidilen yöndeyse), son istek tam sınırdaysa ya da kuyruk boşsa iki algoritma aynı yolu izler."
+        },
+        {
+          "q": "LOOK'u uygulamak için hangi bilgiye ihtiyaç vardır?",
+          "a": "Zamanlayıcının bekleyen bütün isteklerin konumlarını bilmesi gerekir; ancak bu sayede gidilen yönde başka istek kalıp kalmadığına bakabilir. SCAN ise her silindirde 'burada istek var mı' diye bakarak sınıra kadar ilerleyebilir. İşletim sistemi kuyruğu zaten tuttuğu için pratikte LOOK kolayca uygulanır."
+        }
+      ]
+    },
+    {
+      "id": "C-LOOK",
+      "title": "C-LOOK — Circular LOOK",
+      "idea": "C-SCAN gibi tek yönde servis eder ama sınıra gitmez. Gidilen yöndeki son istekten, diğer taraftaki en uç isteğe doğrudan atlar.",
+      "rules": [
+        "Öndeki istekleri gidilen yönde servis et.",
+        "Arkada istek varsa en uçtaki isteğe atla (jump, toplam harekete dahil).",
+        "Kalan istekleri yine aynı yönde servis et."
+      ],
+      "properties": {
+        "starvation": "Yok",
+        "direction": "Kullanılır",
+        "boundary": "Gitmez, isteğe atlar",
+        "complexity": "Zaman O(n log n), alan O(n)"
+      },
+      "pros": ["C-SCAN'in tekdüze bekleme avantajını korur.", "Sınıra yapılan gereksiz hareketleri ortadan kaldırır."],
+      "cons": ["Atlama mesafesi yine de büyük olabilir."],
+      "questions": [
+        {
+          "q": "Standart örnekte C-LOOK RIGHT 322, C-SCAN RIGHT 382. 60 silindirlik farkı adım adım açıkla.",
+          "a": "C-SCAN, 183'ten sonra 199'a gider (16), 0'a atlar (199) ve 14'e ilerler (14). Bu kısım toplam 229 hareket yapar. C-LOOK ise 183'ten doğrudan 14'e atlar (169). Fark 229 − 169 = 60'tır."
+        },
+        {
+          "q": "C-LOOK'ta atlama noktası neden BOUNDARY değil de REQUEST + jump=true?",
+          "a": "Atlamanın hedefi bir istektir ve C-LOOK sınıra hiç gitmez, bu yüzden yolda BOUNDARY noktası bulunmaz. jump işareti, o noktaya gelen hareketin servis sırasında değil dairesel geçişte yapıldığını gösterir. Grafikte bu segment kesikli çizgiyle çizilir ve normal servis hareketinden ayrılır."
+        },
+        {
+          "q": "En az hareketi SSTF yaptığı halde gerçek sistemler neden SCAN/LOOK türevlerini veya deadline tabanlı zamanlayıcıları tercih eder?",
+          "a": "SSTF açgözlüdür ve starvation riski taşır. Yeni istekler sürekli geldiğinde uzaktaki isteklerin yanıt süresi kontrolsüzce uzar. SCAN/LOOK ailesi ise düzenli tarama yaptığı için adil ve öngörülebilirdir. Gerçek sistemler bunu deadline'larla birleştirir; Linux'taki mq-deadline ve BFQ bunun örnekleridir. Seek süresi olmayan SSD'lerde ise genellikle hiç sıralama yapılmaz (none zamanlayıcısı)."
+        }
+      ]
+    }
+  ]
+}
