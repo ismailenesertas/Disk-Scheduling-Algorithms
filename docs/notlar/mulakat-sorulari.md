@@ -64,3 +64,12 @@ Cevaplarım:
 
 Cevaplarım:
 -
+
+## Backend (Node.js / Express)
+
+1. Backend her istekte yeni bir `disksim` süreci (process) başlatıyor. İşletim sistemi açısından `execFile` çağrıldığında neler olur (fork/exec veya CreateProcess, pipe, exit status)? Bu yaklaşımın maliyeti nedir ve bu projede neden kabul edilebilir?
+2. Motor exit 1 döndürdüğünde 400, zaman aşımında 504, anlamsız çıktı ürettiğinde 502 dönüyoruz. 4xx ve 5xx arasındaki fark nedir? 502 ile 504'ün farkı nedir?
+3. Node'un `execFile` callback'i asenkron çalışıyor. Motor 5 saniye boyunca çalışırken sunucu diğer isteklere cevap verebilir mi? Node'un olay döngüsü (event loop) ile çocuk süreç (child process) ilişkisini açıkla.
+
+Cevaplarım:
+-
