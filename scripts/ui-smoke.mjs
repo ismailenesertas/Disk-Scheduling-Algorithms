@@ -179,12 +179,16 @@ await check('6 küçük grafik', 'document.querySelectorAll("#cmp-multiples canv
 
 // Öğren
 await open('#/learn', 'light');
-await check('öğren: 6 sekme', 'document.querySelectorAll("#learn-tabs button").length === 6');
+await check('öğren: 6 algoritma + Sektörde sekmesi', 'document.querySelectorAll("#learn-tabs button").length === 7');
 await check('FCFS çözümlü örnek 640', 'document.getElementById("ex-total")?.textContent.includes("640")');
 await evaluate(`document.querySelector('#learn-tabs button[data-id="C-LOOK"]').click()`);
 await check('C-LOOK çözümlü örnek 322', 'document.getElementById("ex-total")?.textContent.includes("322")');
 await evaluate(`(() => { for (let k = 0; k < 6; k++) document.querySelector('.quiz-pool .chip:not([disabled])').click(); document.getElementById('quiz-check').click(); return true; })()`);
 await check('tahmin alıştırması sonuç verdi', '/\\d\\/6/.test(document.querySelector(".quiz-result").textContent)');
+
+await evaluate(`document.querySelector('#learn-tabs button[data-id="SEKTOR"]').click()`);
+await check('Sektörde: 5 zamanlayıcı kartı ve kaynaklar',
+  'document.querySelectorAll(".industry-item").length === 5 && document.querySelectorAll(".sources a").length > 0');
 
 // Tema değiştirme
 await evaluate(`document.getElementById('theme-toggle').click()`);

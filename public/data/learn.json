@@ -8,6 +8,86 @@
     ],
     "metric": "Bu simülatörde performans ölçütü toplam kafa hareketidir: ardışık kafa konumları arasındaki mutlak farkların toplamı. Ortalama kafa hareketi = toplam / servis edilen istek sayısı."
   },
+  "industry": {
+    "title": "Sektörde disk zamanlama",
+    "intro": [
+      "Ders kitabındaki altı algoritma bugün işletim sistemlerinde bu isimlerle bulunmuyor, ama fikirleri hâlâ kullanılıyor. Günümüzde istekler iki katmanda sıralanıyor: önce işletim sisteminin G/Ç zamanlayıcısında, sonra diskin kendi yazılımında (firmware).",
+      "Linux'ta her disk için zamanlayıcı ayrı ayrı seçilebiliyor. Linux 5.0 (2019) ile eski tek kuyruklu zamanlayıcılar (noop, deadline, CFQ) kaldırıldı ve çok kuyruklu blk-mq yapısına geçildi. Bugün seçilebilen dört zamanlayıcı var: none, mq-deadline, bfq ve kyber. Linux kaynak kodunda zamanlayıcıya hâlâ 'elevator' (asansör) deniyor; bu isim SCAN'in asansör benzetmesinden geliyor."
+    ],
+    "items": [
+      {
+        "name": "none",
+        "where": "NVMe ve hızlı SSD'ler. RHEL 9'da NVMe diskler için varsayılan; Red Hat değiştirilmemesini öneriyor.",
+        "how": "İstekleri hiç yeniden sıralamaz, geldiği sırayla (FIFO) cihaza iletir.",
+        "link": "Bizim simülatördeki karşılığı FCFS. SSD'de mekanik kafa olmadığı için seek süresi yok; sıralamanın işlemciye maliyeti kazancından fazla oluyor.",
+        "source": "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/monitoring_and_managing_system_status_and_performance/setting-the-disk-scheduler_monitoring-and-managing-system-status-and-performance"
+      },
+      {
+        "name": "mq-deadline",
+        "where": "Sunucular ve klasik diskler. RHEL 8 ve 9'da çoğu disk için varsayılan.",
+        "how": "İstekleri sektör numarasına göre sıralar ve gruplar (batch) halinde artan sektör sırasıyla servis eder. Ayrıca her isteğe bir son süre verir: kaynak kodundaki varsayılanlar okuma için 0,5 s (HZ / 2), yazma için 5 s (5 * HZ). Süresi dolan istek öne alınır. Bir grupta en fazla 16 istek olur (fifo_batch).",
+        "link": "Artan sektör sırasıyla tek yönde servis etmesi C-LOOK'a benziyor. Son süre kuralı ise SSTF ve SCAN'deki starvation sorununun pratik çözümü.",
+        "source": "https://docs.kernel.org/block/deadline-iosched.html"
+      },
+      {
+        "name": "bfq (Budget Fair Queueing)",
+        "where": "Masaüstü ve etkileşimli kullanım, dönen diskler. Red Hat masaüstü işleri için bfq'yu öneriyor.",
+        "how": "Her sürece sırayla diske özel erişim verir ve bu erişimi sektör cinsinden bir 'bütçe' ile sınırlar. Varsayılan ayarda toplam hızdan çok düşük gecikmeyi öne alır; video ve ses oynatıcı gibi etkileşimli uygulamaları tanıyıp önceliklendirir.",
+        "link": "Kaldırılan CFQ'nun devamı. Bizim algoritmalar yalnızca kafa hareketine bakıyor; bfq ise isteği hangi sürecin yaptığına da bakarak adaleti süreçler arasında sağlıyor.",
+        "source": "https://docs.kernel.org/block/bfq-iosched.html"
+      },
+      {
+        "name": "kyber",
+        "where": "Hızlı, çok kuyruklu cihazlar. 2017'de Facebook'tan Omar Sandoval tarafından geliştirildi.",
+        "how": "Yalnızca iki ayarı var: okuma ve senkron yazma için hedef gecikme. Hedefi tutturmak için cihaza gönderilen istek sayısını kısıyor.",
+        "link": "Amaç kafa hareketi değil, gecikme hedefi. Seek süresi olmayan cihazlarda ölçüt değişiyor.",
+        "source": "https://docs.kernel.org/block/kyber-iosched.html"
+      },
+      {
+        "name": "NCQ ve RPO (disk içinde)",
+        "where": "SATA sabit diskler (2003'te ATA/ATAPI-7 standardına girdi).",
+        "how": "Native Command Queuing ile disk en fazla 32 komutu kendi içinde yeniden sıralayabiliyor. Bunu Rotational Position Ordering ile yapıyor: hem seek mesafesini hem de plakanın dönme konumunu hesaba katıyor. İşletim sistemi bu sıralamayı doğrudan kontrol edemiyor.",
+        "link": "SSTF'nin genelleşmiş hali (Shortest Positioning Time First): en kısa 'seek + dönme' süresi olan isteği seçiyor. Bizim simülatör dönme gecikmesini modellemiyor.",
+        "source": "https://en.wikipedia.org/wiki/Native_Command_Queuing"
+      }
+    ],
+    "mapping": [
+      ["FCFS", "Linux none zamanlayıcısı (SSD/NVMe)"],
+      ["SSTF", "Disk firmware'indeki NCQ/RPO sıralaması (dönme konumu da dahil)"],
+      ["SCAN / LOOK / C-LOOK", "mq-deadline'ın sektör sırasına göre gruplanmış servisi"],
+      ["Starvation önleme", "mq-deadline'daki son süreler, bfq'daki süreç bazlı adalet"]
+    ],
+    "tryIt": {
+      "title": "Kendi Linux bilgisayarında bak",
+      "command": "cat /sys/block/sda/queue/scheduler",
+      "note": "Çıktıda köşeli parantez içindeki isim etkin zamanlayıcıdır, ör. none [mq-deadline] kyber bfq. NVMe diskler için sda yerine nvme0n1 yazılır."
+    },
+    "questions": [
+      {
+        "q": "NVMe SSD'lerde Linux neden hiç sıralama yapmayan 'none' zamanlayıcısını kullanıyor? Bu, ders kitabındaki algoritmaların artık gereksiz olduğu anlamına mı geliyor?",
+        "a": "SSD'de mekanik kafa olmadığı için seek süresi de yok, yani sıralamanın amacı olan kafa hareketini azaltmak anlamını yitiriyor. Üstelik NVMe cihazların çok sayıda paralel kuyruğu var ve sıralamanın işlemciye maliyeti kazancından büyük oluyor. Ancak algoritmalar gereksiz değil: dönen diskler sunucularda ve arşiv sistemlerinde hâlâ yaygın; mq-deadline ve diskin kendi içindeki RPO aynı fikirleri kullanıyor."
+      },
+      {
+        "q": "mq-deadline, SCAN ailesindeki sıralı servisi ve her isteğe verilen son süreyi birleştiriyor. Son süre olmasaydı hangi sorun ortaya çıkardı?",
+        "a": "Sürekli bir bölgeye yoğun istek gelirse, sıralı servis o bölgede kalır ve uzaktaki istekler çok uzun bekleyebilir. Okuma isteklerini bekleyen süreçler de bloke olur. Son süre (varsayılan okuma 0,5 s, yazma 5 s) dolan isteğin öne alınmasını sağlayarak beklemeye bir üst sınır koyuyor. Bu, SSTF'nin starvation sorununa aging/deadline ile getirilen çözümün gerçek bir örneği."
+      },
+      {
+        "q": "İşletim sistemi istekleri sıraladıktan sonra disk de NCQ ile kendi içinde yeniden sıralıyor. Neden iki katman var? Disk, işletim sisteminin bilmediği neyi biliyor?",
+        "a": "Disk, plakanın o andaki dönme konumunu ve kendi mekanik özelliklerini (kafanın hızlanma süresi, sektörlerin fiziksel yeri) biliyor; işletim sistemi bunları bilmiyor. Bu yüzden 'seek + dönme' süresini en aza indiren sıralamayı disk daha iyi yapıyor. İşletim sistemi ise hangi sürecin beklediğini, hangi isteğin daha acil olduğunu (ör. okuma ya da yazma, son süreler) biliyor. Bu yüzden adalet işletim sisteminde, mekanik optimizasyon diskte yapılıyor."
+      }
+    ],
+    "sources": [
+      ["Linux kernel: Switching Scheduler", "https://docs.kernel.org/block/switching-sched.html"],
+      ["Linux kernel: Deadline IO scheduler tunables", "https://docs.kernel.org/block/deadline-iosched.html"],
+      ["Linux kaynak kodu: block/mq-deadline.c", "https://github.com/torvalds/linux/blob/master/block/mq-deadline.c"],
+      ["Linux kernel: BFQ (Budget Fair Queueing)", "https://docs.kernel.org/block/bfq-iosched.html"],
+      ["Linux kernel: Kyber I/O scheduler tunables", "https://docs.kernel.org/block/kyber-iosched.html"],
+      ["Red Hat Enterprise Linux 9: Setting the disk scheduler", "https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/monitoring_and_managing_system_status_and_performance/setting-the-disk-scheduler_monitoring-and-managing-system-status-and-performance"],
+      ["Ubuntu Wiki: I/O Schedulers", "https://wiki.ubuntu.com/Kernel/Reference/IOSchedulers"],
+      ["Wikipedia: Completely Fair Queueing", "https://en.wikipedia.org/wiki/CFQ"],
+      ["Wikipedia: Native Command Queuing", "https://en.wikipedia.org/wiki/Native_Command_Queuing"]
+    ]
+  },
   "algorithms": [
     {
       "id": "FCFS",

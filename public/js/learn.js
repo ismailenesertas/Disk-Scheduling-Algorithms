@@ -12,6 +12,7 @@ let algorithms = [];       // /api/algorithms
 let selected = null;       // seçili algoritma id
 let example = null;        // { input, result } çözümlü örnek
 const quiz = { input: null, picked: [], checked: false };
+const INDUSTRY = 'SEKTOR';   // "Sektörde" sekmesinin kimliği
 
 function escapeHtml(text) {
   return String(text).replace(/[&<>"']/g, (ch) => (
@@ -44,7 +45,8 @@ export async function initLearn(algorithmList) {
       `<p><strong>${escapeHtml(content.intro.metric)}</strong></p>`;
 
     el('learn-tabs').innerHTML = content.algorithms.map((a) =>
-      `<button type="button" role="tab" data-id="${a.id}">${a.id}</button>`).join('');
+      `<button type="button" role="tab" data-id="${a.id}">${a.id}</button>`).join('') +
+      `<button type="button" role="tab" data-id="${INDUSTRY}" class="tab-industry">Sektörde</button>`;
     el('learn-tabs').addEventListener('click', (e) => {
       const button = e.target.closest('button[data-id]');
       if (button) selectAlgorithm(button.dataset.id);
@@ -59,6 +61,10 @@ function selectAlgorithm(id) {
   document.querySelectorAll('#learn-tabs button').forEach((b) => {
     b.setAttribute('aria-selected', String(b.dataset.id === id));
   });
+  if (id === INDUSTRY) {
+    renderIndustry();
+    return;
+  }
   renderContent();
   newQuiz();
   loadExample();
@@ -112,6 +118,59 @@ function renderContent() {
         <summary>${i + 1}. ${escapeHtml(q.q)}</summary>
         <p>${escapeHtml(q.a)}</p>
       </details>`).join('')}
+  `;
+}
+
+// Gerçek sistemlerde kullanılan zamanlayıcılar (kaynaklı bilgi, hesaplama yok)
+function renderIndustry() {
+  const ind = content.industry;
+
+  el('learn-content').innerHTML = `
+    <h2>${escapeHtml(ind.title)}</h2>
+    ${ind.intro.map((p) => `<p class="idea">${escapeHtml(p)}</p>`).join('')}
+
+    <div class="industry-list">
+      ${ind.items.map((it) => `
+        <section class="card industry-item">
+          <h3 class="card-title"><span class="mono">${escapeHtml(it.name)}</span></h3>
+          <dl class="industry-facts">
+            <dt>Nerede</dt><dd>${escapeHtml(it.where)}</dd>
+            <dt>Nasıl çalışır</dt><dd>${escapeHtml(it.how)}</dd>
+            <dt>Derste gördüğümüzle bağlantısı</dt><dd>${escapeHtml(it.link)}</dd>
+          </dl>
+          <a class="small" href="${escapeHtml(it.source)}" target="_blank" rel="noopener">Kaynak ↗</a>
+        </section>`).join('')}
+    </div>
+
+    <section class="card">
+      <h3 class="card-title">Simülatördeki algoritmalar gerçekte nerede?</h3>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Ders kitabı</th><th>Gerçek sistemdeki karşılığı</th></tr></thead>
+          <tbody>${ind.mapping.map(([a, b]) =>
+            `<tr><td><strong>${escapeHtml(a)}</strong></td><td>${escapeHtml(b)}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 class="card-title">${escapeHtml(ind.tryIt.title)}</h3>
+      <pre class="terminal"><code>$ ${escapeHtml(ind.tryIt.command)}</code></pre>
+      <p class="muted small">${escapeHtml(ind.tryIt.note)}</p>
+    </section>
+
+    <h3 class="section-title">Mülakat soruları</h3>
+    ${ind.questions.map((q, i) => `
+      <details class="qa">
+        <summary>${i + 1}. ${escapeHtml(q.q)}</summary>
+        <p>${escapeHtml(q.a)}</p>
+      </details>`).join('')}
+
+    <h3 class="section-title">Kaynaklar</h3>
+    <ul class="sources">
+      ${ind.sources.map(([title, url]) =>
+        `<li><a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(title)}</a></li>`).join('')}
+    </ul>
   `;
 }
 
