@@ -83,6 +83,15 @@ Cevaplarım:
 Cevaplarım:
 -
 
+## Sektörde kullanım
+
+1. NVMe SSD'lerde Linux neden hiç sıralama yapmayan `none` zamanlayıcısını kullanıyor? Bu, ders kitabındaki algoritmaların artık gereksiz olduğu anlamına mı geliyor?
+2. mq-deadline, SCAN ailesindeki sıralı servisi her isteğe verilen bir son süreyle birleştiriyor (okuma 0,5 s, yazma 5 s). Son süre olmasaydı hangi sorun ortaya çıkardı?
+3. İşletim sistemi istekleri sıraladıktan sonra disk de NCQ ile kendi içinde yeniden sıralıyor. Neden iki katman var? Disk, işletim sisteminin bilmediği neyi biliyor?
+
+Cevaplarım:
+-
+
 ## Test stratejisi
 
 1. Birim testleri belirli örnekleri kontrol ediyor (ör. SCAN RIGHT = 331). Değişmezlik testleri (`invariants.test.js`) ise 150 rastgele girdide kuralları kontrol ediyor (ör. "LOOK ≤ SCAN", "C-SCAN hiç yön değiştirmez"). İki yaklaşım birbirini nasıl tamamlıyor? Hangisi hangi tür hatayı daha iyi yakalar?

@@ -11,7 +11,7 @@
 
 Derste disk zamanlama algoritmalarını işlerken hep aynı örnek üzerinden (disk 0–199, kafa 53) elle çözüm yaptık. Elle çözerken en çok zorlandığım şey, SCAN ile LOOK ya da C-SCAN ile C-LOOK arasındaki küçük farkların toplam harekete nasıl yansıdığını görmekti. Bu projede bu algoritmaları bir programa yaptırıp sonuçlarını yan yana görmek istedim.
 
-Projede altı algoritmayı C11 ile yazdım: FCFS, SSTF, SCAN, C-SCAN, LOOK ve C-LOOK. Ardından bunları kullanan bir Node.js sunucusu ve tarayıcıda çalışan bir arayüz hazırladım. Arayüzde kafanın hareketi grafik üzerinde adım adım görülebiliyor ve altı algoritma aynı girdiyle karşılaştırılabiliyor. Sonradan bir de "Öğren" bölümü ekledim. Bu bölümde her algoritmanın kuralları, çözülmüş bir örnek ve servis sırasını tahmin etmeye çalıştığım küçük bir alıştırma var.
+Projede altı algoritmayı C11 ile yazdım: FCFS, SSTF, SCAN, C-SCAN, LOOK ve C-LOOK. Ardından bunları kullanan bir Node.js sunucusu ve tarayıcıda çalışan bir arayüz hazırladım. Arayüzde kafanın hareketi grafik üzerinde adım adım görülebiliyor ve altı algoritma aynı girdiyle karşılaştırılabiliyor. Sonradan bir de "Öğren" bölümü ekledim. Bu bölümde her algoritmanın kuralları, çözülmüş bir örnek ve servis sırasını tahmin etmeye çalıştığım küçük bir alıştırma var. "Sektörde" sekmesi için Linux çekirdek belgelerini, Red Hat belgelerini ve Linux kaynak kodunu inceledim. Bu sekmede bugün gerçekten kullanılan zamanlayıcıları (none, mq-deadline, bfq, kyber ve diskin kendi içindeki NCQ sıralaması) ders kitabındaki algoritmalarla karşılaştırdım.
 
 Projede kendime koyduğum en önemli kural şuydu: **bütün hesaplamalar C tarafında yapılacak.** Sunucu ve arayüz yalnızca veriyi taşıyıp gösteriyor.
 
@@ -350,7 +350,7 @@ Bu projede altı disk zamanlama algoritmasını C11 ile yazdım. Hepsi ortak bir
 1. Toplam hareket açısından FCFS açık ara en kötüsü. SSTF ortalamada en iyisi ama optimal değil; LOOK birçok durumda onunla aynı ya da ondan iyi sonuç veriyor.
 2. LOOK ve C-LOOK, SCAN ve C-SCAN'in gereksiz sınır hareketini kaldırdığı için hiçbir zaman onlardan kötü değil.
 3. C-SCAN ve C-LOOK daha fazla hareket ediyor ama daha adil. Hangi algoritmanın "en iyi" olduğu, yalnızca toplam harekete mi yoksa bekleme süresine mi baktığımıza göre değişiyor.
-4. Gerçek işletim sistemleri bu yüzden sadece hareketi değil isteklerin ne kadar beklediğini de dikkate alıyor; Linux'taki mq-deadline ve BFQ buna örnek. SSD'lerde ise kafa olmadığı için sıralama yapılmıyor.
+4. Gerçek işletim sistemleri bu yüzden sadece hareketi değil isteklerin ne kadar beklediğini de dikkate alıyor. Linux'taki mq-deadline istekleri sektör sırasıyla tek yönde servis ediyor, bu yönüyle C-LOOK'a benziyor. Ama her isteğe bir de son süre veriyor: kaynak kodundaki varsayılanlar okuma için 0,5 s, yazma için 5 s. BFQ ise adaleti süreçler arasında sağlıyor. NVMe SSD'lerde mekanik kafa olmadığı için Red Hat hiç sıralama yapmayan `none` zamanlayıcısını varsayılan yapıyor; bu da aslında FCFS. Sabit disklerin kendisi de NCQ ile istekleri dönme konumunu hesaba katarak yeniden sıralıyor; bu yöntem SSTF'nin genelleşmiş bir hali.
 
 **Eksik kalanlar:**
 - Kuyruk en başta belli olduğu için SSTF'nin starvation sorununu sadece özel olarak hazırladığım bir örnekle gösterebildim. Bir isteğin geliş sırasına göre kaç sıra geriye kaldığını da ölçtüm. Ancak bu ölçü, statik kuyrukta FCFS dışındaki algoritmaları birbirinden ayırmadı: 100 isteklik denemelerde hepsi ortalama 86–89 sıra çıktı. Starvation'ı gerçekten ölçmek için isteklerin zaman içinde gelmesini simüle etmek gerekiyor.
@@ -364,6 +364,10 @@ Bu projede altı disk zamanlama algoritmasını C11 ile yazdım. Hepsi ortak bir
 
 ---
 
-*Kaynak:* A. Silberschatz, P. B. Galvin, G. Gagne, *Operating System Concepts*, 10. baskı, Wiley, 2018 — Bölüm 11 (Mass-Storage Structure).
+*Kaynaklar:*
+- A. Silberschatz, P. B. Galvin, G. Gagne, *Operating System Concepts*, 10. baskı, Wiley, 2018 — Bölüm 11 (Mass-Storage Structure).
+- Linux kernel belgeleri: [Switching Scheduler](https://docs.kernel.org/block/switching-sched.html), [Deadline IO scheduler](https://docs.kernel.org/block/deadline-iosched.html), [BFQ](https://docs.kernel.org/block/bfq-iosched.html), [Kyber](https://docs.kernel.org/block/kyber-iosched.html); kaynak kodu [block/mq-deadline.c](https://github.com/torvalds/linux/blob/master/block/mq-deadline.c).
+- Red Hat Enterprise Linux 9, [Setting the disk scheduler](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/monitoring_and_managing_system_status_and_performance/setting-the-disk-scheduler_monitoring-and-managing-system-status-and-performance).
+- Wikipedia, [Native Command Queuing](https://en.wikipedia.org/wiki/Native_Command_Queuing).
 *Ana sayfadaki fotoğraf:* "Hard disk head", Andrew Magill, CC BY 2.0, Wikimedia Commons.
 *Proje kararları:* `docs/adr/0001` – `0003`.
