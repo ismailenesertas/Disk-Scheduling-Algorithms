@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Disk Scheduling Simulator</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    // tema, sayfa çizilmeden önce ayarlansın (beyaz yanıp sönme olmasın)
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('disksim-theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') {
+        t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="14" class="platter"/>
+        <circle cx="16" cy="16" r="10" class="track"/>
+        <circle cx="16" cy="16" r="6" class="track"/>
+        <circle cx="16" cy="16" r="2" class="spindle"/>
+        <path d="M30 30 L21 11" class="arm"/>
+        <circle cx="21" cy="11" r="2" class="head"/>
+      </svg>
+      <span class="brand-text">
+        <strong>DiskSim</strong>
+        <small>Disk Zamanlama Simülatörü</small>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="Bölümler">
+      <a href="#/" data-route="dashboard">Genel Bakış</a>
+      <a href="#/simulate" data-route="simulate">Simülasyon</a>
+      <a href="#/compare" data-route="compare">Karşılaştırma</a>
+      <a href="#/learn" data-route="learn">Öğren</a>
+    </nav>
+
+    <button id="theme-toggle" class="icon-button" type="button" aria-label="Temayı değiştir">
+      <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <!-- GENEL BAKIŞ -->
+    <section id="view-dashboard" class="view" hidden>
+      <div class="hero">
+        <div class="hero-text">
+          <p class="eyebrow">İşletim Sistemleri · Disk G/Ç Zamanlaması</p>
+          <h1>Disk kafası nereye, hangi sırayla gitmeli?</h1>
+          <p class="lead">
+            Altı klasik disk zamanlama algoritmasını aynı istek kuyruğuyla çalıştırın,
+            kafa hareketini adım adım izleyin ve toplam seek mesafesini karşılaştırın.
+            Bütün hesaplamalar C11 ile yazılmış <code>disksim</code> motorunda yapılır.
+          </p>
+          <div class="hero-actions">
+            <a class="button primary" href="#/simulate">Simülasyona başla</a>
+            <a class="button" href="#/compare">Altısını karşılaştır</a>
+            <a class="button ghost" href="#/learn">Önce öğren</a>
+          </div>
+        </div>
+        <figure class="hero-photo">
+          <img src="img/hdd-head.jpg" width="1280" height="1162"
+               alt="Sabit diskin okuma/yazma kafası, parlak plakanın hemen üzerinde">
+          <figcaption>
+            Okuma/yazma kafası plakanın birkaç nanometre üzerinde uçar.
+            <span>Foto: Andrew Magill, <a href="https://creativecommons.org/licenses/by/2.0/" rel="noopener" target="_blank">CC BY 2.0</a></span>
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="dashboard-grid">
+        <section class="card">
+          <h2 class="card-title">Son simülasyon</h2>
+          <div id="last-run"></div>
+        </section>
+        <section class="card">
+          <h2 class="card-title">Sistem mimarisi</h2>
+          <ol class="pipeline">
+            <li><strong>Tarayıcı</strong><span>HTML · CSS · JS · Chart.js</span></li>
+            <li><strong>Express API</strong><span>doğrulama · execFile</span></li>
+            <li><strong>disksim</strong><span>C11 · JSON çıktı</span></li>
+          </ol>
+          <p class="muted small">Arayüz yalnızca girdi toplar ve motordan gelen sonucu çizer.</p>
+        </section>
+      </div>
+
+      <h2 class="section-title">Algoritmalar</h2>
+      <div id="algorithm-cards" class="algo-grid"></div>
+    </section>
+
+    <!-- SİMÜLASYON + KARŞILAŞTIRMA (ortak parametre paneli) -->
+    <div id="workspace" class="workspace" hidden>
+      <aside class="panel">
+        <form id="params-form" novalidate>
+          <h2 class="panel-title">Parametreler</h2>
+
+          <fieldset>
+            <legend>Disk silindir aralığı</legend>
+            <div class="row">
+              <label>Min<input id="f-min" type="number" inputmode="numeric" step="1" required></label>
+              <label>Max<input id="f-max" type="number" inputmode="numeric" step="1" required></label>
+            </div>
+          </fieldset>
+
+          <label>Başlangıç kafa konumu
+            <input id="f-head" type="number" inputmode="numeric" step="1" required>
+          </label>
+
+          <label>İstek kuyruğu <span class="muted small">(geliş sırasıyla, virgül veya boşlukla)</span>
+            <textarea id="f-requests" rows="3" spellcheck="false"></textarea>
+          </label>
+          <div class="row tight">
+            <label class="inline">Adet<input id="f-random-count" type="number" min="1" max="1000" step="1" value="10"></label>
+            <button type="button" id="btn-random" class="button small">Rastgele üret</button>
+            <button type="button" id="btn-example" class="button small ghost">Kitap örneği</button>
+          </div>
+
+          <fieldset>
+            <legend>Başlangıç yönü</legend>
+            <div class="segmented">
+              <label><input type="radio" name="direction" value="LEFT"><span>◀ LEFT</span></label>
+              <label><input type="radio" name="direction" value="RIGHT" checked><span>RIGHT ▶</span></label>
+            </div>
+            <p class="muted small">FCFS ve SSTF yönü kullanmaz.</p>
+          </fieldset>
+
+          <label id="algo-field">Algoritma
+            <select id="f-algorithm"></select>
+          </label>
+
+          <div id="form-error" class="alert" role="alert" hidden></div>
+
+          <button type="submit" id="btn-run" class="button primary block">Simülasyonu çalıştır</button>
+        </form>
+      </aside>
+
+      <!-- SİMÜLASYON -->
+      <section id="view-simulate" class="view" hidden>
+        <div id="sim-empty" class="empty">
+          <p>Parametreleri girip <strong>Simülasyonu çalıştır</strong>'a basın.</p>
+          <p class="muted small">Hızlı başlamak için "Kitap örneği" düğmesini kullanabilirsiniz.</p>
+        </div>
+
+        <div id="sim-result" hidden>
+          <div class="result-head">
+            <div>
+              <p class="eyebrow" id="sim-subtitle"></p>
+              <h2 id="sim-title"></h2>
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><span class="stat-label">Toplam kafa hareketi</span><span class="stat-value" id="st-total"></span><span class="stat-unit">silindir</span></div>
+            <div class="stat"><span class="stat-label">Ortalama hareket</span><span class="stat-value" id="st-avg"></span><span class="stat-unit">silindir / istek</span></div>
+            <div class="stat"><span class="stat-label">Servis edilen istek</span><span class="stat-value" id="st-count"></span></div>
+            <div class="stat"><span class="stat-label">Yol noktası</span><span class="stat-value" id="st-path"></span></div>
+          </div>
+
+          <section class="card">
+            <div class="card-head">
+              <h3 class="card-title">Kafa hareket grafiği</h3>
+              <ul class="legend">
+                <li><span class="mk mk-start"></span>Başlangıç</li>
+                <li><span class="mk mk-req"></span>İstek</li>
+                <li><span class="mk mk-bnd"></span>Disk sınırı</li>
+                <li><span class="mk mk-jump"></span>Dairesel geçiş</li>
+              </ul>
+            </div>
+            <div class="chart-box tall"><canvas id="path-chart" aria-label="Kafa hareket grafiği"></canvas></div>
+            <div class="stepper">
+              <button type="button" class="button small" id="step-prev" aria-label="Önceki adım">◀</button>
+              <input type="range" id="step-range" min="0" value="0" aria-label="Adım">
+              <button type="button" class="button small" id="step-next" aria-label="Sonraki adım">▶</button>
+              <span class="mono" id="step-label"></span>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3 class="card-title">Servis sırası</h3>
+            <div id="service-order" class="chips"></div>
+          </section>
+
+          <section class="card">
+            <h3 class="card-title">Adım adım mesafeler</h3>
+            <div class="table-wrap">
+              <table class="data">
+                <thead><tr><th>#</th><th>Nereden</th><th>Nereye</th><th class="num">Mesafe</th><th class="num">Kümülatif</th><th>Not</th></tr></thead>
+                <tbody id="steps-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- KARŞILAŞTIRMA -->
+      <section id="view-compare" class="view" hidden>
+        <div id="cmp-empty" class="empty">
+          <p>Aynı girdiyle altı algoritmayı çalıştırmak için <strong>Karşılaştır</strong>'a basın.</p>
+        </div>
+
+        <div id="cmp-result" hidden>
+          <div class="result-head">
+            <div>
+              <p class="eyebrow" id="cmp-subtitle"></p>
+              <h2>Altı algoritma, aynı kuyruk</h2>
+            </div>
+          </div>
+
+          <section class="card">
+            <h3 class="card-title">Toplam kafa hareketi <span class="muted small">(silindir, az olan daha iyi)</span></h3>
+            <div class="chart-box"><canvas id="cmp-chart" aria-label="Toplam kafa hareketi karşılaştırması"></canvas></div>
+          </section>
+
+          <section class="card">
+            <h3 class="card-title">Karşılaştırma tablosu</h3>
+            <div class="table-wrap">
+              <table class="data">
+                <thead><tr><th>Algoritma</th><th class="num">Toplam</th><th class="num">Ortalama</th><th class="num">En iyiye göre</th><th class="num">Sınır ziyareti</th><th class="num">Dairesel geçiş</th></tr></thead>
+                <tbody id="cmp-body"></tbody>
+              </table>
+            </div>
+            <p class="muted small" id="cmp-note"></p>
+          </section>
+
+          <h3 class="section-title">Kafa yolları <span class="muted small">(aynı ölçek)</span></h3>
+          <div id="cmp-multiples" class="multiples"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ÖĞREN -->
+    <section id="view-learn" class="view" hidden>
+      <div class="learn-intro card">
+        <div>
+          <h2 id="learn-intro-title"></h2>
+          <div id="learn-intro-body"></div>
+        </div>
+        <svg class="disk-diagram" viewBox="0 0 300 220" role="img" aria-label="Disk yapısı: plaka, iz, silindir, kafa kolu">
+          <ellipse cx="120" cy="150" rx="105" ry="34" class="platter"/>
+          <ellipse cx="120" cy="150" rx="70" ry="22" class="track active"/>
+          <ellipse cx="120" cy="150" rx="40" ry="13" class="track"/>
+          <ellipse cx="120" cy="95" rx="105" ry="34" class="platter"/>
+          <ellipse cx="120" cy="95" rx="70" ry="22" class="track active"/>
+          <ellipse cx="120" cy="95" rx="40" ry="13" class="track"/>
+          <line x1="50" y1="95" x2="50" y2="150" class="cyl"/>
+          <line x1="190" y1="95" x2="190" y2="150" class="cyl"/>
+          <line x1="120" y1="80" x2="120" y2="165" class="spindle-line"/>
+          <path d="M285 40 L190 92" class="arm"/>
+          <path d="M285 95 L190 147" class="arm"/>
+          <circle cx="285" cy="40" r="5" class="pivot"/>
+          <circle cx="285" cy="95" r="5" class="pivot"/>
+          <rect x="184" y="88" width="10" height="7" rx="1.5" class="head"/>
+          <rect x="184" y="143" width="10" height="7" rx="1.5" class="head"/>
+          <text x="8" y="58" class="lbl">Plaka</text>
+          <line x1="40" y1="62" x2="52" y2="78" class="lead-line"/>
+          <text x="4" y="196" class="lbl">Silindir</text>
+          <line x1="40" y1="186" x2="50" y2="160" class="lead-line"/>
+          <text x="150" y="208" class="lbl">İz (track)</text>
+          <line x1="165" y1="196" x2="160" y2="170" class="lead-line"/>
+          <text x="210" y="24" class="lbl">Kafa kolu</text>
+          <text x="228" y="176" class="lbl">Kafa</text>
+          <line x1="236" y1="165" x2="195" y2="150" class="lead-line"/>
+        </svg>
+      </div>
+
+      <div class="learn-layout">
+        <nav class="learn-tabs" id="learn-tabs" aria-label="Algoritmalar"></nav>
+        <article id="learn-content" class="learn-content"></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Disk Scheduling Simulator · İşletim Sistemleri dersi projesi</span>
+    <span class="muted">Tüm zamanlama hesapları C11 motorunda yapılır.</span>
+  </footer>
+
+  <script src="vendor/chart.umd.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
