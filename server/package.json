@@ -1,0 +1,17 @@
+{
+  "name": "disk-scheduling-server",
+  "version": "1.0.0",
+  "description": "Disk Scheduling Simulator - C motorunu çalıştıran REST API",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
